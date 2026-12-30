@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House Party Curling</title>
+<meta name="description" content="A complete offline curling game: you vs. the AI, eight stones an end, real scoring, sweeping, curl and takeouts.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="arena">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-stone" aria-hidden="true"><span class="brand-handle"></span></span>
+      <div>
+        <h1>House Party Curling</h1>
+        <p>Eight stones an end. Closest to the button scores.</p>
+      </div>
+    </div>
+    <nav class="top-actions" aria-label="Game actions">
+      <button id="btn-new" class="btn btn-primary" type="button">New game</button>
+      <button id="btn-help" class="btn" type="button" aria-haspopup="dialog">How to play</button>
+      <button id="btn-sound" class="btn" type="button" aria-pressed="true">Sound: on</button>
+      <button id="btn-speed" class="btn" type="button" aria-pressed="false">Speed: 1×</button>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section class="stage" aria-label="Curling sheet">
+      <canvas id="game" width="1080" height="600" aria-label="Curling game canvas. Move the mouse to aim, hold and release to throw, scrub the mouse or hold Space to sweep."></canvas>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <!-- Title overlay -->
+      <div id="overlay-title" class="overlay">
+        <div class="panel panel-title">
+          <p class="kicker">A tiny championship on ice</p>
+          <h2>House Party<br>Curling</h2>
+          <p class="lede">You throw the <strong class="red">red</strong> stones. The AI throws
+            <strong class="yellow">yellow</strong>. Draw to the button, hide behind guards,
+            blast takeouts — and sweep like you mean it.</p>
+          <div class="choice-row" role="group" aria-label="Difficulty">
+            <span class="choice-label">Opponent</span>
+            <button class="pill diff-pill" type="button" data-diff="easy">Easy</button>
+            <button class="pill diff-pill is-on" type="button" data-diff="normal">Normal</button>
+            <button class="pill diff-pill" type="button" data-diff="hard">Hard</button>
+          </div>
+          <div class="choice-row" role="group" aria-label="Match length">
+            <span class="choice-label">Match</span>
+            <button class="pill ends-pill" type="button" data-ends="2">2 ends</button>
+            <button class="pill ends-pill is-on" type="button" data-ends="4">4 ends</button>
+            <button class="pill ends-pill" type="button" data-ends="6">6 ends</button>
+          </div>
+          <button id="btn-play" class="btn btn-big" type="button">Step onto the ice</button>
+          <p class="fineprint">Mouse aims · hold &amp; release throws · scrub to sweep · <kbd>H</kbd> for help</p>
+        </div>
+      </div>
+
+      <!-- End / match summary overlay -->
+      <div id="overlay-summary" class="overlay hidden">
+        <div class="panel">
+          <p class="kicker" id="summary-kicker">End complete</p>
+          <h2 id="summary-title">You score 2</h2>
+          <p class="lede" id="summary-body"></p>
+          <div id="summary-score" class="summary-score"></div>
+          <button id="btn-next" class="btn btn-big" type="button">Next end</button>
+        </div>
+      </div>
+
+      <!-- Help / pause overlay -->
+      <div id="overlay-help" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <div class="panel panel-help">
+          <p class="kicker">Skip's briefing</p>
+          <h2 id="help-title">How to play</h2>
+          <div class="help-grid">
+            <div>
+              <h3>Throwing</h3>
+              <ul>
+                <li><strong>Aim</strong> with the mouse (or <kbd>←</kbd><kbd>→</kbd>). The dotted line previews the stone's path at draw weight.</li>
+                <li><strong>Curl:</strong> pick a turn with <kbd>Q</kbd>/<kbd>E</kbd> or the slider. The stone bends that way, more as it slows.</li>
+                <li><strong>Power:</strong> hold the mouse button or <kbd>Space</kbd> to charge, release to throw. Watch the Hog / Draw / Takeout marks.</li>
+                <li><strong>Sweep:</strong> while your stone slides, scrub the mouse side to side (or hold <kbd>Space</kbd>). Sweeping makes it travel farther and curl less.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Scoring &amp; rules</h3>
+              <ul>
+                <li>Each end, both sides throw 8 stones, alternating. The side with the stone closest to the button scores 1 point for every stone closer than the opponent's best. Only one side scores per end.</li>
+                <li>The side that didn't score throws last next end (the <em>hammer</em>). A blank end keeps the hammer where it is.</li>
+                <li>Simplified house rules: a stone that stops short of the far hog line, touches a side line, or slides past the back line is removed from play.</li>
+                <li><strong>Free guard zone:</strong> for the first five stones of an end, you may not remove an opponent guard sitting between the hog line and the house. If you do, the guard is replaced and your stone comes off instead.</li>
+                <li>Tied after the final end? You play extra ends until someone scores.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="fineprint"><kbd>P</kbd> pause · <kbd>M</kbd> mute · <kbd>F</kbd> fast-forward · <kbd>N</kbd> new game</p>
+          <button id="btn-close-help" class="btn btn-big" type="button">Back to the ice</button>
+        </div>
+      </div>
+
+      <div id="overlay-pause" class="overlay hidden">
+        <div class="panel panel-slim">
+          <h2>Paused</h2>
+          <p class="lede">The ice isn't going anywhere.</p>
+          <button id="btn-resume" class="btn btn-big" type="button">Resume</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar" aria-label="Score and controls">
+      <section class="card turn-card">
+        <div id="turn-banner" class="turn-banner">Welcome to the rink</div>
+        <div id="turn-sub" class="turn-sub">Pick a difficulty and step onto the ice.</div>
+        <div class="stones-row">
+          <div class="stones-side">
+            <span class="side-name"><span class="dot dot-red"></span>You</span>
+            <span id="stones-you" class="pips" aria-label="Your stones remaining"></span>
+          </div>
+          <div class="stones-side">
+            <span class="side-name"><span class="dot dot-yellow"></span>AI</span>
+            <span id="stones-ai" class="pips" aria-label="AI stones remaining"></span>
+          </div>
+        </div>
+        <div id="hammer-line" class="hammer-line"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Scoreboard</h2>
+        <table id="scoreboard" class="scoreboard" aria-label="Score by end"></table>
+        <div id="counting-line" class="counting-line">No stones in the house yet.</div>
+      </section>
+
+      <section class="card shot-card">
+        <h2 class="card-title">Your shot</h2>
+        <div class="curl-row" role="group" aria-label="Curl direction">
+          <button id="curl-left" class="pill" type="button">⟲ Curl left</button>
+          <button id="curl-none" class="pill is-on" type="button">Straight</button>
+          <button id="curl-right" class="pill" type="button">Curl right ⟳</button>
+        </div>
+        <label class="slider-label" for="curl-slider">Fine curl <span id="curl-value">0</span></label>
+        <input id="curl-slider" type="range" min="-100" max="100" step="5" value="0">
+        <div class="power-head">
+          <span>Power</span><span id="power-value">—</span>
+        </div>
+        <div class="power-track" aria-hidden="true">
+          <div id="power-fill" class="power-fill"></div>
+          <span class="power-tick" style="left:24%"><i></i>Hog</span>
+          <span class="power-tick" style="left:41%"><i></i>Draw</span>
+          <span class="power-tick" style="left:78%"><i></i>Takeout</span>
+        </div>
+        <div class="sweep-head">
+          <span>Sweep</span><span id="sweep-value"></span>
+        </div>
+        <div class="sweep-track" aria-hidden="true"><div id="sweep-fill" class="sweep-fill"></div></div>
+        <p class="hint" id="shot-hint">Move the mouse to aim. Hold to charge, release to throw.</p>
+      </section>
+
+      <section class="card log-card">
+        <h2 class="card-title">Rink-side notes</h2>
+        <ul id="log" class="log"></ul>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <span>House Party Curling — runs fully offline from these files.</span>
+    <span><kbd>←</kbd><kbd>→</kbd> aim · <kbd>Q</kbd>/<kbd>E</kbd> curl · hold <kbd>Space</kbd> charge &amp; sweep · <kbd>H</kbd> help</span>
+  </footer>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
