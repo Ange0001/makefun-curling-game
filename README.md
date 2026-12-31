@@ -1,5 +1,11 @@
 # House Party Curling
 
+[![make.fun bounty](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
+![rank](https://make.fun/badge/best-curling-game-20261228-2125/Ange0001/makefun-curling-game/rank.svg)
+![reward](https://make.fun/badge/best-curling-game-20261228-2125/Ange0001/makefun-curling-game/reward.svg)
+
+Entry for the [make.fun curling game bounty](https://make.fun/bounty/best-curling-game-20261228-2125).
+
 A complete curling game that runs **fully offline in a desktop browser** —
 no build step, no libraries, no CDNs, no image or audio files. The ice,
 stones and sound effects are all generated procedurally at runtime.
