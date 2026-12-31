@@ -138,4 +138,6 @@ function startGame(): void {
   document.head.appendChild(runtime);
 }
 
-startGame();
+if (typeof document !== "undefined") {
+  startGame();
+}
